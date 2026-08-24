@@ -5,3 +5,4 @@ __pycache__/
 .cache-spotify-genre-sorter
 .pytest_cache/
 .lastfm-genre-cache.json
+.superpowers/

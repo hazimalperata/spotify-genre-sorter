@@ -14,7 +14,7 @@ def require_env(name: str) -> str:
     if not value:
         raise RuntimeError(
             f"Missing required environment variable {name}. "
-            f"Copy .env.example to .env and fill in your Spotify app credentials."
+            f"Copy .env.example to .env and fill in the required credentials."
         )
     return value
 

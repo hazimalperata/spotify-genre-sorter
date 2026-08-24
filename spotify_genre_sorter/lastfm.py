@@ -14,7 +14,6 @@ def fetch_artist_genres(artist_names: list[str], api_key: str) -> dict[str, list
     cache = _load_cache()
     genres_by_artist: dict[str, list[str]] = {}
     unique_names = list(dict.fromkeys(name for name in artist_names if name))
-    cache_dirty = False
     for name in unique_names:
         if name in cache:
             genres_by_artist[name] = cache[name]
@@ -22,10 +21,8 @@ def fetch_artist_genres(artist_names: list[str], api_key: str) -> dict[str, list
         tags = _fetch_top_tags(name, api_key)
         genres_by_artist[name] = tags
         cache[name] = tags
-        cache_dirty = True
-        time.sleep(REQUEST_DELAY_SECONDS)
-    if cache_dirty:
         _save_cache(cache)
+        time.sleep(REQUEST_DELAY_SECONDS)
     return genres_by_artist
 
 
@@ -45,7 +42,7 @@ def _fetch_top_tags(artist_name: str, api_key: str) -> list[str]:
         return []
     try:
         data = response.json()
-    except (ValueError, json.JSONDecodeError):
+    except ValueError:
         return []
     tag = data.get("toptags", {}).get("tag", [])
     # Last.fm returns a dict when there's exactly one tag, list otherwise
@@ -58,11 +55,16 @@ def _fetch_top_tags(artist_name: str, api_key: str) -> list[str]:
 
 def _load_cache() -> dict[str, list[str]]:
     if os.path.exists(CACHE_PATH):
-        with open(CACHE_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
+        try:
+            with open(CACHE_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except (ValueError, OSError):
+            return {}
     return {}
 
 
 def _save_cache(cache: dict[str, list[str]]) -> None:
-    with open(CACHE_PATH, "w", encoding="utf-8") as f:
+    tmp_path = CACHE_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(cache, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, CACHE_PATH)

@@ -41,6 +41,10 @@ by the user whenever they want to re-sort. Rejected alternatives:
 
 ## Architecture
 
+This section describes the original design; see the Amendment sections
+below for what actually shipped for genre source, playlist-creation
+endpoint, playlist visibility, and playlist naming.
+
 ```
 spotify_genre_sorter/
   __init__.py
@@ -200,3 +204,30 @@ see them, consistent with the public GitHub repo decision) — so the
 follow-up call was removed rather than kept, and creation now explicitly
 requests `public=True`. Since Spotify's bug only misbehaves on `false`, not
 `true`, a single creation call is sufficient; no follow-up call is needed.
+
+## Amendment (2026-08-24, fourth): human-friendly playlist names via `playlist_names.yaml`
+
+The original design named playlists literally as `Genre: <category>` (e.g.
+`Genre: Rock`). Per user decision, playlist titles now come from a new
+user-editable `playlist_names.yaml` file — a category → display-name
+mapping, mirroring the `genre_map.yaml` / `genres.py` pattern:
+
+- `playlist_names.yaml` maps each `genre_map.yaml` category key to a
+  colloquial Turkish playlist title (e.g. `Rock: Komşu Rahatsız Eden`,
+  `Pop: Yaşama İsteği`, `Other: Spotify Bile Anlamadı`).
+- `spotify_genre_sorter/playlist_names.py` (new module) provides
+  `load_playlist_names(path)` (parses the YAML) and
+  `resolve_playlist_name(category, names)` (looks up the category, falling
+  back to the raw category name itself when it's missing from the file).
+- `sync.py`'s `run()` gains a `playlist_names_path` parameter (default
+  `playlist_names.yaml`, exposed as module constant
+  `PLAYLIST_NAMES_PATH_DEFAULT`) and now calls `resolve_playlist_name()` to
+  get the actual playlist title passed to `find_or_create_playlist`,
+  instead of using the raw category name directly.
+- `cli.py` gains a `--playlist-names` flag (default `playlist_names.yaml`)
+  mirroring the existing `--genre-map` flag, so both mapping files can be
+  overridden from the command line.
+
+No other part of the design changes: the category-matching logic in
+`genres.py`/`genre_map.yaml` is unaffected — only the display name shown
+in Spotify changed.
