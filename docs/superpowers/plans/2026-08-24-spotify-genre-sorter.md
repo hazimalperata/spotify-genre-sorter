@@ -42,9 +42,11 @@
 
 ```bash
 cd ~/PycharmProjects/spotify-genre-sorter
-python -m venv .venv
+py -m venv .venv
 source .venv/Scripts/activate
 ```
+
+Note: on this machine `python` is not on PATH in Git Bash, only the `py` launcher is — use `py` for venv creation. After `source .venv/Scripts/activate`, the venv's own `python`/`pip`/`pytest` are on PATH and all later commands in this plan (`python -m spotify_genre_sorter`, `pytest`, etc.) work unchanged.
 
 Create `requirements.txt`:
 
@@ -931,8 +933,8 @@ playlist, never touches Liked Songs.
 4. Create a virtualenv and install dependencies:
 
    ```bash
-   python -m venv .venv
-   source .venv/Scripts/activate  # Windows Git Bash
+   py -m venv .venv                     # Windows Git Bash: python launcher, not `python`
+   source .venv/Scripts/activate
    pip install -r requirements.txt
    ```
 
