@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.cache-spotify-genre-sorter
+.pytest_cache/

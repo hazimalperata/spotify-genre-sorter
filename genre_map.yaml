@@ -1,0 +1,34 @@
+Rock:
+  - rock
+  - metal
+  - punk
+  - grunge
+  - emo
+Rap/Hip-Hop:
+  - hip hop
+  - rap
+  - trap
+Electronic:
+  - house
+  - techno
+  - edm
+  - dubstep
+  - electronic
+Türkçe:
+  - turkish
+  - türkçe
+R&B/Soul:
+  - r&b
+  - soul
+Jazz:
+  - jazz
+Klasik/Enstrümantal:
+  - classical
+  - instrumental
+  - piano
+  - orchestra
+Country/Folk:
+  - country
+  - folk
+Pop:
+  - pop
