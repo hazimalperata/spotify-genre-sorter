@@ -1549,5 +1549,3 @@ git commit -m "feat: fetch artist genres from Last.fm instead of Spotify catalog
 - [ ] **Step 13: Report back — do not attempt live verification**
 
 This task's implementer does NOT have a real `LASTFM_API_KEY` or the project owner's Spotify session, and must not attempt to run `python -m spotify_genre_sorter` live. Report DONE once the full suite (Step 11) passes and the commit (Step 12) is made — the controller runs the real end-to-end verification separately (this supersedes Task 6 Step 2) once this task's review is clean.
-
-Confirm the repo is visible under the `hazimalperata` account and marked public.
