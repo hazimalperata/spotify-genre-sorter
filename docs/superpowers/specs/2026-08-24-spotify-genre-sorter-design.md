@@ -172,3 +172,17 @@ replaces Step 3 of the data flow above:
 
 No other part of the design changes: playlist creation/sync, idempotency,
 the additive-only rule, and the genre-category set are all unaffected.
+
+## Amendment (2026-08-24, second): playlist creation must use `POST /me/playlists`
+
+Live testing after the Last.fm fix hit a second real-world API compatibility
+break: playlist creation returned `403 Forbidden`. Spotify's February 2026
+Web API migration deprecated `POST /users/{user_id}/playlists` for
+Development Mode apps, with a March 9, 2026 cutoff after which it 403s for
+every caller — `spotipy`'s `user_playlist_create(user, name, ...)` calls
+exactly that deprecated endpoint. The fix is `sp.current_user_playlist_create(name, public=...)`,
+which `spotipy` already provides and which posts to `POST /me/playlists`
+(no `user_id` needed). `find_or_create_playlist` still takes `user_id` for
+its read-side owner-match check (`current_user_playlists` /
+`playlist["owner"]["id"]`, unaffected by this migration) — only the
+creation call changes.
