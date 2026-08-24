@@ -13,9 +13,9 @@ class FakePlaylistsClient:
             return {"items": self.playlists, "next": None}
         return {"items": [], "next": None}
 
-    def user_playlist_create(self, user_id, name, public):
+    def current_user_playlist_create(self, name, public):
         new_id = f"created-{name}"
-        self.created.append((user_id, name, public))
+        self.created.append((name, public))
         return {"id": new_id}
 
     def playlist_items(self, playlist_id, limit, offset, fields):
@@ -42,7 +42,7 @@ def test_find_or_create_playlist_creates_when_missing():
     playlist_id = find_or_create_playlist(sp, "user1", "Genre: Pop")
 
     assert playlist_id == "created-Genre: Pop"
-    assert sp.created == [("user1", "Genre: Pop", False)]
+    assert sp.created == [("Genre: Pop", False)]
 
 
 def test_get_playlist_track_uris_collects_uris():
@@ -79,7 +79,7 @@ def test_find_or_create_playlist_does_not_match_different_owner():
     playlist_id = find_or_create_playlist(sp, "user1", "Genre: Rock")
 
     assert playlist_id == "created-Genre: Rock"
-    assert sp.created == [("user1", "Genre: Rock", False)]
+    assert sp.created == [("Genre: Rock", False)]
 
 
 def test_add_missing_tracks_returns_zero_when_all_tracks_exist():

@@ -23,7 +23,7 @@ class FakeSpotifyFull:
             return {"items": self.playlists, "next": None}
         return {"items": [], "next": None}
 
-    def user_playlist_create(self, user_id, name, public):
+    def current_user_playlist_create(self, name, public):
         new_id = f"created-{name}"
         self.created.append(name)
         return {"id": new_id}
