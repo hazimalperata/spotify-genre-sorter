@@ -124,5 +124,51 @@ the same playlist.
 
 - New git repo at `~/PycharmProjects/spotify-genre-sorter`.
 - Pushed to GitHub under the `hazimalperata` account (already authenticated
-  via `gh`), private by default unless the user says otherwise.
+  via `gh`), public (per user decision during implementation, superseding the
+  private-by-default assumption above).
 - `.env` and `.cache-spotify-genre-sorter` are gitignored (secrets/tokens).
+
+## Amendment (2026-08-24): genre source moved to Last.fm
+
+During the manual end-to-end verification of Task 6, `GET /v1/artists`
+(Spotify's "get several artists" endpoint, the only source of genre tags in
+the original design) returned `403 Forbidden` for every artist tried,
+including well-known ones. Investigation confirmed this is not
+account-specific: since November 27, 2024, Spotify restricts catalog data
+endpoints (artist genres, related artists, audio features, recommendations)
+to apps in **Extended Quota Mode**. As of May 2025, Extended Quota Mode is
+granted only to applications from established business entities via a
+company-email form — it is not obtainable for a personal single-user script,
+regardless of app quality or use case. Development Mode (what any personal
+app gets) can still read the authenticated user's own data (Liked Songs,
+playlists) and write to their own playlists — those endpoints are unaffected
+— but it can no longer read Spotify's artist/genre catalog data at all.
+
+This invalidates the original genre data source. Per user decision, genre
+tags now come from **Last.fm's `artist.gettoptags` API** instead — a free,
+public, user-tag-driven catalog (API key required, but available to
+individuals via a two-minute signup, no business-entity requirement). This
+replaces Step 3 of the data flow above:
+
+- `spotify_genre_sorter/lastfm.py` (new module) takes the primary artist
+  **name** (not Spotify artist ID — Last.fm looks up by name) for each liked
+  track and calls `artist.gettoptags`, taking the top 5 returned tags
+  (lowercased) as that artist's "genres" for the existing `genres.py`
+  matching logic — no change needed to `genres.py` or `genre_map.yaml`,
+  since Last.fm's free-text tags (e.g. "alternative rock", "nu metal") are
+  the same shape of string the keyword matcher already expects.
+- Results are cached to a local `.lastfm-genre-cache.json` (gitignored,
+  never expires — a personal library's artists rarely change genre; delete
+  the file to force a refresh) so re-runs don't re-hit Last.fm for artists
+  already looked up, preserving the "safe/fast to re-run" goal.
+- `liked_songs.py`'s `TrackInfo.primary_artist_id` becomes
+  `primary_artist_name`; `liked_songs.py` no longer fetches artist data from
+  Spotify at all (that responsibility moved entirely to `lastfm.py`).
+- `sync.py`'s `run()` gains a required `lastfm_api_key` parameter.
+- `.env.example` and `README.md` gain a `LASTFM_API_KEY` setup step (get one
+  free at https://www.last.fm/api/account/create).
+- `requirements.txt` gains `requests` as a direct dependency (previously
+  only a transitive dependency of `spotipy`).
+
+No other part of the design changes: playlist creation/sync, idempotency,
+the additive-only rule, and the genre-category set are all unaffected.
