@@ -18,7 +18,7 @@
 - Re-running must not create duplicate tracks or duplicate playlists.
 - OAuth scopes: `user-library-read playlist-read-private playlist-modify-private playlist-modify-public`.
 - Redirect URI: `http://127.0.0.1:8888/callback` (exact loopback IP, not `localhost`).
-- New playlists are created **private** by default.
+- New playlists are created **public** (per user decision during live testing, superseding the original private-by-default design — see the spec's amendments).
 - The GitHub repo is created **public**, pushed under the `hazimalperata` account.
 - Secrets (`.env`, `.cache-spotify-genre-sorter`, `LASTFM_API_KEY`) must never be committed.
 - Genre tags come from Last.fm's `artist.gettoptags` API (keyed by artist name), not Spotify's catalog API — see Task 7 and the spec amendment. Results are cached to `.lastfm-genre-cache.json` (gitignored) to keep re-runs fast.

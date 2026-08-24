@@ -7,7 +7,6 @@ class FakePlaylistsClient:
         self.created = []
         self.items_by_playlist = items_by_playlist or {}
         self.added_batches = []
-        self.privacy_changes = []
 
     def current_user_playlists(self, limit, offset):
         if offset == 0:
@@ -27,9 +26,6 @@ class FakePlaylistsClient:
     def playlist_add_items(self, playlist_id, uris):
         self.added_batches.append((playlist_id, list(uris)))
 
-    def playlist_change_details(self, playlist_id, public):
-        self.privacy_changes.append((playlist_id, public))
-
 
 def test_find_or_create_playlist_returns_existing_match():
     sp = FakePlaylistsClient([{"id": "p1", "name": "Genre: Rock", "owner": {"id": "user1"}}])
@@ -38,7 +34,6 @@ def test_find_or_create_playlist_returns_existing_match():
 
     assert playlist_id == "p1"
     assert sp.created == []
-    assert sp.privacy_changes == []
 
 
 def test_find_or_create_playlist_creates_when_missing():
@@ -47,8 +42,7 @@ def test_find_or_create_playlist_creates_when_missing():
     playlist_id = find_or_create_playlist(sp, "user1", "Genre: Pop")
 
     assert playlist_id == "created-Genre: Pop"
-    assert sp.created == [("Genre: Pop", False)]
-    assert sp.privacy_changes == [("created-Genre: Pop", False)]
+    assert sp.created == [("Genre: Pop", True)]
 
 
 def test_get_playlist_track_uris_collects_uris():
@@ -85,8 +79,7 @@ def test_find_or_create_playlist_does_not_match_different_owner():
     playlist_id = find_or_create_playlist(sp, "user1", "Genre: Rock")
 
     assert playlist_id == "created-Genre: Rock"
-    assert sp.created == [("Genre: Rock", False)]
-    assert sp.privacy_changes == [("created-Genre: Rock", False)]
+    assert sp.created == [("Genre: Rock", True)]
 
 
 def test_add_missing_tracks_returns_zero_when_all_tracks_exist():

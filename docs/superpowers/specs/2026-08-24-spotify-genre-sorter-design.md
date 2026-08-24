@@ -186,3 +186,17 @@ which `spotipy` already provides and which posts to `POST /me/playlists`
 its read-side owner-match check (`current_user_playlists` /
 `playlist["owner"]["id"]`, unaffected by this migration) — only the
 creation call changes.
+
+## Amendment (2026-08-24, third): playlists are public, not private
+
+The design originally called for private playlists. During live testing this
+also surfaced a long-standing Spotify Web API bug (reported since 2018):
+sending `public: false` on playlist *creation* is silently ignored — the
+playlist is always created public regardless. The initial fix was a
+follow-up `playlist_change_details(playlist_id, public=False)` call to
+enforce privacy after creation. The user then decided, independently of
+that bug, that they actually want the playlists **public** (so friends can
+see them, consistent with the public GitHub repo decision) — so the
+follow-up call was removed rather than kept, and creation now explicitly
+requests `public=True`. Since Spotify's bug only misbehaves on `false`, not
+`true`, a single creation call is sufficient; no follow-up call is needed.

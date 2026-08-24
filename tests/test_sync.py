@@ -34,9 +34,6 @@ class FakeSpotifyFull:
     def playlist_add_items(self, playlist_id, uris):
         self.added_batches.append((playlist_id, list(uris)))
 
-    def playlist_change_details(self, playlist_id, public):
-        pass
-
 
 def make_saved_track(track_id, artist_name):
     return {

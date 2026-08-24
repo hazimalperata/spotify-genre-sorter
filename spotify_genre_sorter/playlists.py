@@ -9,8 +9,7 @@ def find_or_create_playlist(sp, user_id: str, name: str) -> str:
         if page.get("next") is None:
             break
         offset += limit
-    created = sp.current_user_playlist_create(name, public=False)
-    sp.playlist_change_details(created["id"], public=False)
+    created = sp.current_user_playlist_create(name, public=True)
     return created["id"]
 
 
