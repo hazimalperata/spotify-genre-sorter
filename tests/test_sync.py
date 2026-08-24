@@ -50,6 +50,9 @@ def test_run_groups_by_category_and_adds_new_tracks(tmp_path, monkeypatch):
     genre_map_path = tmp_path / "genre_map.yaml"
     genre_map_path.write_text(yaml.dump({"Rock": ["rock"], "Pop": ["pop"]}), encoding="utf-8")
 
+    playlist_names_path = tmp_path / "playlist_names.yaml"
+    playlist_names_path.write_text(yaml.dump({"Rock": "Test Rock Name", "Pop": "Test Pop Name"}), encoding="utf-8")
+
     genres_by_artist = {
         "Radiohead": ["alternative rock"],
         "Some Pop Artist": ["dance pop"],
@@ -60,23 +63,27 @@ def test_run_groups_by_category_and_adds_new_tracks(tmp_path, monkeypatch):
         saved_tracks_items=[make_saved_track("t1", "Radiohead"), make_saved_track("t2", "Some Pop Artist")],
     )
 
-    summary = sync.run(sp, "fake-lastfm-key", genre_map_path=str(genre_map_path))
+    summary = sync.run(sp, "fake-lastfm-key", genre_map_path=str(genre_map_path), playlist_names_path=str(playlist_names_path))
 
     assert summary["Rock"] == 1
     assert summary["Pop"] == 1
     assert summary["skipped"] == 0
-    assert set(sp.created) == {"Genre: Rock", "Genre: Pop"}
-    assert ("created-Genre: Rock", ["spotify:track:t1"]) in sp.added_batches
-    assert ("created-Genre: Pop", ["spotify:track:t2"]) in sp.added_batches
+    assert set(sp.created) == {"Test Rock Name", "Test Pop Name"}
+    assert ("created-Test Rock Name", ["spotify:track:t1"]) in sp.added_batches
+    assert ("created-Test Pop Name", ["spotify:track:t2"]) in sp.added_batches
 
 
 def test_run_counts_tracks_with_no_artist_as_skipped(tmp_path, monkeypatch):
     genre_map_path = tmp_path / "genre_map.yaml"
     genre_map_path.write_text(yaml.dump({"Rock": ["rock"]}), encoding="utf-8")
+
+    playlist_names_path = tmp_path / "playlist_names.yaml"
+    playlist_names_path.write_text(yaml.dump({"Rock": "Test Rock Name"}), encoding="utf-8")
+
     monkeypatch.setattr(sync, "fetch_artist_genres", lambda names, api_key: {})
     track = {"track": {"id": "t1", "uri": "spotify:track:t1", "name": "t1", "artists": []}}
     sp = FakeSpotifyFull(saved_tracks_items=[track])
 
-    summary = sync.run(sp, "fake-lastfm-key", genre_map_path=str(genre_map_path))
+    summary = sync.run(sp, "fake-lastfm-key", genre_map_path=str(genre_map_path), playlist_names_path=str(playlist_names_path))
 
     assert summary["skipped"] == 1
