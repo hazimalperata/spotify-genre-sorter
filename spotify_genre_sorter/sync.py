@@ -1,0 +1,32 @@
+from spotify_genre_sorter.genres import load_genre_map, match_category
+from spotify_genre_sorter.liked_songs import fetch_artist_genres, fetch_liked_tracks
+from spotify_genre_sorter.playlists import add_missing_tracks, find_or_create_playlist, get_playlist_track_uris
+
+GENRE_MAP_PATH_DEFAULT = "genre_map.yaml"
+
+
+def run(sp, genre_map_path: str = GENRE_MAP_PATH_DEFAULT) -> dict:
+    genre_map = load_genre_map(genre_map_path)
+    tracks = fetch_liked_tracks(sp)
+    artist_ids = [t.primary_artist_id for t in tracks if t.primary_artist_id]
+    genres_by_artist = fetch_artist_genres(sp, artist_ids)
+
+    uris_by_category: dict[str, list[str]] = {}
+    skipped = 0
+    for track in tracks:
+        if track.primary_artist_id is None:
+            skipped += 1
+            continue
+        artist_genres = genres_by_artist.get(track.primary_artist_id, [])
+        category = match_category(artist_genres, genre_map)
+        uris_by_category.setdefault(category, []).append(track.uri)
+
+    user_id = sp.me()["id"]
+    summary: dict = {"skipped": skipped}
+    for category, uris in uris_by_category.items():
+        playlist_name = f"Genre: {category}"
+        playlist_id = find_or_create_playlist(sp, user_id, playlist_name)
+        existing_uris = get_playlist_track_uris(sp, playlist_id)
+        added = add_missing_tracks(sp, playlist_id, existing_uris, uris)
+        summary[category] = added
+    return summary
