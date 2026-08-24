@@ -97,3 +97,39 @@ def test_fetch_artist_genres_uses_cache_on_second_call(tmp_path, monkeypatch):
 
     lastfm.fetch_artist_genres(["Radiohead"], "fake-key")
     assert call_count["n"] == 1
+
+
+def test_fetch_artist_genres_handles_malformed_json(tmp_path, monkeypatch):
+    """Test that malformed JSON from response.json() is handled gracefully."""
+    monkeypatch.setattr(lastfm, "CACHE_PATH", str(tmp_path / "cache.json"))
+    monkeypatch.setattr(lastfm.time, "sleep", lambda seconds: None)
+
+    class FakeBadJsonResponse:
+        def __init__(self):
+            self.status_code = 200
+
+        def json(self):
+            raise ValueError("bad json")
+
+    monkeypatch.setattr(lastfm.requests, "get", lambda url, params, timeout: FakeBadJsonResponse())
+
+    result = lastfm.fetch_artist_genres(["Bad JSON Artist"], "fake-key")
+
+    assert result == {"Bad JSON Artist": []}
+
+
+def test_fetch_artist_genres_handles_single_tag_dict(tmp_path, monkeypatch):
+    """Test that a single tag returned as a dict (Last.fm quirk) is handled correctly."""
+    monkeypatch.setattr(lastfm, "CACHE_PATH", str(tmp_path / "cache.json"))
+    monkeypatch.setattr(lastfm.time, "sleep", lambda seconds: None)
+
+    # When artist has exactly one tag, Last.fm returns tag as a dict, not a list
+    monkeypatch.setattr(
+        lastfm.requests,
+        "get",
+        lambda url, params, timeout: FakeResponse(200, {"toptags": {"tag": {"name": "Solo Genre"}}}),
+    )
+
+    result = lastfm.fetch_artist_genres(["Single Tag Artist"], "fake-key")
+
+    assert result == {"Single Tag Artist": ["solo genre"]}

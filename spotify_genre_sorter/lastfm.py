@@ -43,9 +43,17 @@ def _fetch_top_tags(artist_name: str, api_key: str) -> list[str]:
         return []
     if response.status_code != 200:
         return []
-    data = response.json()
-    tags = data.get("toptags", {}).get("tag", [])
-    return [tag["name"].lower() for tag in tags[:MAX_TAGS_PER_ARTIST] if tag.get("name")]
+    try:
+        data = response.json()
+    except (ValueError, json.JSONDecodeError):
+        return []
+    tag = data.get("toptags", {}).get("tag", [])
+    # Last.fm returns a dict when there's exactly one tag, list otherwise
+    if isinstance(tag, dict):
+        tags = [tag]
+    else:
+        tags = tag
+    return [t["name"].lower() for t in tags[:MAX_TAGS_PER_ARTIST] if t.get("name")]
 
 
 def _load_cache() -> dict[str, list[str]]:
