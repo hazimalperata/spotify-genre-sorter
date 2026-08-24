@@ -10,6 +10,7 @@ def find_or_create_playlist(sp, user_id: str, name: str) -> str:
             break
         offset += limit
     created = sp.current_user_playlist_create(name, public=False)
+    sp.playlist_change_details(created["id"], public=False)
     return created["id"]
 
 
