@@ -1,12 +1,11 @@
 import yaml
 
-from spotify_genre_sorter.sync import run
+from spotify_genre_sorter import sync
 
 
 class FakeSpotifyFull:
-    def __init__(self, saved_tracks_items, artists_by_id, playlists=None):
+    def __init__(self, saved_tracks_items, playlists=None):
         self.saved_tracks_items = saved_tracks_items
-        self.artists_by_id = artists_by_id
         self.playlists = playlists or []
         self.created = []
         self.added_batches = []
@@ -15,9 +14,6 @@ class FakeSpotifyFull:
         if offset == 0:
             return {"items": self.saved_tracks_items, "next": None}
         return {"items": [], "next": None}
-
-    def artists(self, ids):
-        return {"artists": [self.artists_by_id.get(i) for i in ids]}
 
     def me(self):
         return {"id": "user1"}
@@ -39,30 +35,32 @@ class FakeSpotifyFull:
         self.added_batches.append((playlist_id, list(uris)))
 
 
-def make_saved_track(track_id, artist_id):
+def make_saved_track(track_id, artist_name):
     return {
         "track": {
             "id": track_id,
             "uri": f"spotify:track:{track_id}",
             "name": track_id,
-            "artists": [{"id": artist_id}],
+            "artists": [{"name": artist_name}],
         }
     }
 
 
-def test_run_groups_by_category_and_adds_new_tracks(tmp_path):
+def test_run_groups_by_category_and_adds_new_tracks(tmp_path, monkeypatch):
     genre_map_path = tmp_path / "genre_map.yaml"
     genre_map_path.write_text(yaml.dump({"Rock": ["rock"], "Pop": ["pop"]}), encoding="utf-8")
 
+    genres_by_artist = {
+        "Radiohead": ["alternative rock"],
+        "Some Pop Artist": ["dance pop"],
+    }
+    monkeypatch.setattr(sync, "fetch_artist_genres", lambda names, api_key: genres_by_artist)
+
     sp = FakeSpotifyFull(
-        saved_tracks_items=[make_saved_track("t1", "radiohead"), make_saved_track("t2", "some-pop-artist")],
-        artists_by_id={
-            "radiohead": {"id": "radiohead", "genres": ["alternative rock"]},
-            "some-pop-artist": {"id": "some-pop-artist", "genres": ["dance pop"]},
-        },
+        saved_tracks_items=[make_saved_track("t1", "Radiohead"), make_saved_track("t2", "Some Pop Artist")],
     )
 
-    summary = run(sp, genre_map_path=str(genre_map_path))
+    summary = sync.run(sp, "fake-lastfm-key", genre_map_path=str(genre_map_path))
 
     assert summary["Rock"] == 1
     assert summary["Pop"] == 1
@@ -72,12 +70,13 @@ def test_run_groups_by_category_and_adds_new_tracks(tmp_path):
     assert ("created-Genre: Pop", ["spotify:track:t2"]) in sp.added_batches
 
 
-def test_run_counts_tracks_with_no_artist_as_skipped(tmp_path):
+def test_run_counts_tracks_with_no_artist_as_skipped(tmp_path, monkeypatch):
     genre_map_path = tmp_path / "genre_map.yaml"
     genre_map_path.write_text(yaml.dump({"Rock": ["rock"]}), encoding="utf-8")
+    monkeypatch.setattr(sync, "fetch_artist_genres", lambda names, api_key: {})
     track = {"track": {"id": "t1", "uri": "spotify:track:t1", "name": "t1", "artists": []}}
-    sp = FakeSpotifyFull(saved_tracks_items=[track], artists_by_id={})
+    sp = FakeSpotifyFull(saved_tracks_items=[track])
 
-    summary = run(sp, genre_map_path=str(genre_map_path))
+    summary = sync.run(sp, "fake-lastfm-key", genre_map_path=str(genre_map_path))
 
     assert summary["skipped"] == 1

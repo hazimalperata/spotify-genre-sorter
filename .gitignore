@@ -4,3 +4,4 @@ __pycache__/
 .env
 .cache-spotify-genre-sorter
 .pytest_cache/
+.lastfm-genre-cache.json

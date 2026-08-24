@@ -9,8 +9,11 @@ playlist, never touches Liked Songs.
 
 1. Create an app at the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
 2. In the app settings, add this exact Redirect URI: `http://127.0.0.1:8888/callback`
-3. Copy `.env.example` to `.env` and fill in your app's Client ID and Client Secret.
-4. Create a virtualenv and install dependencies:
+3. Get a free Last.fm API key at https://www.last.fm/api/account/create (any
+   description works, no callback URL needed), then add it to `.env` as
+   `LASTFM_API_KEY` alongside the Spotify credentials.
+4. Copy `.env.example` to `.env` and fill in your app's Client ID and Client Secret.
+5. Create a virtualenv and install dependencies:
 
    ```bash
    py -m venv .venv                     # Windows Git Bash: python launcher, not `python`

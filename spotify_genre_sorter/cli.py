@@ -1,6 +1,6 @@
 import argparse
 
-from spotify_genre_sorter.auth import get_spotify_client
+from spotify_genre_sorter.auth import get_spotify_client, require_env
 from spotify_genre_sorter.sync import GENRE_MAP_PATH_DEFAULT, run
 
 
@@ -10,7 +10,8 @@ def main() -> None:
     args = parser.parse_args()
 
     sp = get_spotify_client()
-    summary = run(sp, genre_map_path=args.genre_map)
+    lastfm_api_key = require_env("LASTFM_API_KEY")
+    summary = run(sp, lastfm_api_key, genre_map_path=args.genre_map)
 
     print("Sync complete:")
     for category, count in summary.items():
