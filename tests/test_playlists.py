@@ -71,3 +71,23 @@ def test_add_missing_tracks_skips_existing_and_batches_by_100():
     assert len(sp.added_batches) == 2
     assert len(sp.added_batches[0][1]) == 100
     assert len(sp.added_batches[1][1]) == 19
+
+
+def test_find_or_create_playlist_does_not_match_different_owner():
+    sp = FakePlaylistsClient([{"id": "p1", "name": "Genre: Rock", "owner": {"id": "user2"}}])
+
+    playlist_id = find_or_create_playlist(sp, "user1", "Genre: Rock")
+
+    assert playlist_id == "created-Genre: Rock"
+    assert sp.created == [("user1", "Genre: Rock", False)]
+
+
+def test_add_missing_tracks_returns_zero_when_all_tracks_exist():
+    sp = FakePlaylistsClient([])
+    target = [f"spotify:track:t{i}" for i in range(5)]
+    existing = {f"spotify:track:t{i}" for i in range(5)}
+
+    added = add_missing_tracks(sp, "p1", existing, target)
+
+    assert added == 0
+    assert sp.added_batches == []
