@@ -133,3 +133,32 @@ def test_fetch_artist_genres_handles_single_tag_dict(tmp_path, monkeypatch):
     result = lastfm.fetch_artist_genres(["Single Tag Artist"], "fake-key")
 
     assert result == {"Single Tag Artist": ["solo genre"]}
+
+
+def test_fetch_artist_genres_does_not_cache_transient_failures(tmp_path, monkeypatch):
+    cache_path = tmp_path / "cache.json"
+    monkeypatch.setattr(lastfm, "CACHE_PATH", str(cache_path))
+    monkeypatch.setattr(lastfm.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(lastfm.requests, "get", lambda url, params, timeout: FakeResponse(500, {}))
+
+    assert lastfm.fetch_artist_genres(["A"], "k") == {"A": []}
+    assert not cache_path.exists()
+
+    # Last.fm rate limit (error 29) arrives as a JSON body, not an HTTP error.
+    monkeypatch.setattr(lastfm.requests, "get", lambda url, params, timeout: FakeResponse(200, {"error": 29, "message": "Rate limit"}))
+    assert lastfm.fetch_artist_genres(["A"], "k") == {"A": []}
+    assert not cache_path.exists()
+
+    # A later successful run fetches again.
+    monkeypatch.setattr(lastfm.requests, "get", lambda url, params, timeout: FakeResponse(200, {"toptags": {"tag": [{"name": "rock"}]}}))
+    assert lastfm.fetch_artist_genres(["A"], "k") == {"A": ["rock"]}
+
+
+def test_fetch_artist_genres_caches_artist_not_found(tmp_path, monkeypatch):
+    cache_path = tmp_path / "cache.json"
+    monkeypatch.setattr(lastfm, "CACHE_PATH", str(cache_path))
+    monkeypatch.setattr(lastfm.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(lastfm.requests, "get", lambda url, params, timeout: FakeResponse(200, {"error": 6, "message": "not found"}))
+
+    assert lastfm.fetch_artist_genres(["Nobody"], "k") == {"Nobody": []}
+    assert json.loads(cache_path.read_text(encoding="utf-8")) == {"Nobody": []}

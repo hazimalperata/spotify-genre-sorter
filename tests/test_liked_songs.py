@@ -48,3 +48,10 @@ def test_fetch_liked_tracks_handles_track_with_no_artists():
     tracks = fetch_liked_tracks(sp)
 
     assert tracks[0].primary_artist_name is None
+
+
+def test_fetch_liked_tracks_skips_null_tracks():
+    valid = make_saved_track("t1", "Radiohead")
+    sp = FakeSpotifyPaged([{"items": [{"track": None}, valid], "next": None}])
+
+    assert [t.track_id for t in fetch_liked_tracks(sp)] == ["t1"]

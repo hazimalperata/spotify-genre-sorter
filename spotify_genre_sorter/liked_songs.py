@@ -19,7 +19,9 @@ def fetch_liked_tracks(sp) -> list[TrackInfo]:
         if not items:
             break
         for item in items:
-            track = item["track"]
+            track = item.get("track")
+            if not track or not track.get("uri"):
+                continue  # unavailable/removed track (null) cannot be added to a playlist
             artists = track.get("artists") or []
             primary_artist_name = artists[0]["name"] if artists else None
             tracks.append(

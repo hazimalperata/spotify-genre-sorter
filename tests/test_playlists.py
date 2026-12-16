@@ -91,3 +91,20 @@ def test_add_missing_tracks_returns_zero_when_all_tracks_exist():
 
     assert added == 0
     assert sp.added_batches == []
+
+
+def test_get_playlist_track_uris_reads_renamed_item_key():
+    # Spotify's Feb 2026 API returns `item`; `track` is deprecated.
+    items_by_playlist = {
+        "p1": {
+            "items": [
+                {"item": {"uri": "spotify:track:t1"}},
+                {"item": None},
+                {"track": {"uri": "spotify:track:t2"}},
+            ],
+            "next": None,
+        }
+    }
+    sp = FakePlaylistsClient([], items_by_playlist)
+
+    assert get_playlist_track_uris(sp, "p1") == {"spotify:track:t1", "spotify:track:t2"}

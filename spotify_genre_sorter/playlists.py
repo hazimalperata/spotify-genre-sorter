@@ -18,9 +18,10 @@ def get_playlist_track_uris(sp, playlist_id: str) -> set[str]:
     offset = 0
     limit = 100
     while True:
-        page = sp.playlist_items(playlist_id, limit=limit, offset=offset, fields="items.track.uri,next")
+        page = sp.playlist_items(playlist_id, limit=limit, offset=offset, fields="items(item(uri),track(uri)),next")
         for item in page["items"]:
-            track = item.get("track")
+            # Spotify renamed `track` to `item` (Feb 2026); `track` is deprecated.
+            track = item.get("item") or item.get("track")
             if track and track.get("uri"):
                 uris.add(track["uri"])
         if page.get("next") is None:

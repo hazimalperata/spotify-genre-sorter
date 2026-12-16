@@ -19,6 +19,12 @@ def fetch_artist_genres(artist_names: list[str], api_key: str) -> dict[str, list
             genres_by_artist[name] = cache[name]
             continue
         tags = _fetch_top_tags(name, api_key)
+        if tags is None:
+            # Transient failure (network, HTTP error, rate limit): don't cache,
+            # so the next run retries instead of treating the artist as tagless forever.
+            genres_by_artist[name] = []
+            time.sleep(REQUEST_DELAY_SECONDS)
+            continue
         genres_by_artist[name] = tags
         cache[name] = tags
         _save_cache(cache)
@@ -26,7 +32,8 @@ def fetch_artist_genres(artist_names: list[str], api_key: str) -> dict[str, list
     return genres_by_artist
 
 
-def _fetch_top_tags(artist_name: str, api_key: str) -> list[str]:
+def _fetch_top_tags(artist_name: str, api_key: str) -> list[str] | None:
+    """Return tags, [] if the artist has none/is unknown, None on transient failure."""
     params = {
         "method": "artist.gettoptags",
         "artist": artist_name,
@@ -37,14 +44,20 @@ def _fetch_top_tags(artist_name: str, api_key: str) -> list[str]:
     try:
         response = requests.get(LASTFM_API_URL, params=params, timeout=10)
     except requests.RequestException:
-        return []
+        return None
     if response.status_code != 200:
-        return []
+        return None
     try:
         data = response.json()
     except ValueError:
-        return []
-    tag = data.get("toptags", {}).get("tag", [])
+        return None
+    if not isinstance(data, dict):
+        return None
+    if "error" in data:
+        # Error 6 = artist not found (permanent). Anything else (rate limit,
+        # service offline, bad key, ...) is transient/config and must not be cached.
+        return [] if data["error"] == 6 else None
+    tag = (data.get("toptags") or {}).get("tag", [])
     # Last.fm returns a dict when there's exactly one tag, list otherwise
     if isinstance(tag, dict):
         tags = [tag]
